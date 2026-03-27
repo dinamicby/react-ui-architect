@@ -9,7 +9,7 @@ When you build React UI with this skill active, Claude follows a structured 7-ph
 1. **Design Thinking** — commits to a bold, intentional aesthetic direction before writing a single line
 2. **Visual Design System** — typography (scale, pairing, fluid sizing), color tokens (CSS variables), spacing, animation timing
 3. **UX Rules** — priority-ordered checklist: accessibility → touch → performance → forms → navigation
-4. **React Patterns** — waterfall prevention, bundle optimization, composition patterns, rendering performance
+4. **React Patterns** — waterfall prevention, bundle optimization, composition, hydration safety, i18n
 5. **Visual Depth** — gradient meshes, grain overlays, layered transparencies instead of flat solid colors
 6. **Dark Mode** — proper implementation (tonal variants, `color-scheme`, `theme-color`)
 7. **Code Quality Checklist** — anti-pattern detection before every ship
@@ -73,12 +73,12 @@ You can also invoke it directly:
 
 ```
 Phase 1: Design Thinking        → aesthetic direction, anti-patterns to avoid
-Phase 2: Visual Design System   → typography scale, color system, layout, animation
+Phase 2: Visual Design System   → typography scale, color system, layout, animation, SVG
 Phase 3: UX Rules (priority)    → accessibility, touch, performance, forms, navigation
-Phase 4: React Patterns         → waterfalls, bundle, composition, rendering, data
-Phase 5: Backgrounds & Depth    → gradient meshes, grain, textures, depth
-Phase 6: Dark Mode              → tonal variants, color-scheme, theme-color meta
-Phase 7: Code Quality           → pre-ship checklist + anti-pattern detection
+Phase 4: React Patterns         → waterfalls, bundle, composition, rendering, hydration, i18n
+Phase 5: Backgrounds & Depth    → gradient meshes, real grain SVG, textures, depth
+Phase 6: Dark Mode              → full CSS variable set (light + dark), tonal variants
+Phase 7: Code Quality           → pre-ship checklist + anti-pattern detection (WCAG-specific)
 ```
 
 ## Key Rules Highlights
@@ -109,6 +109,11 @@ Phase 7: Code Quality           → pre-ship checklist + anti-pattern detection
 - `dynamic(() => import(...))` for heavy non-critical components
 - Compound components over boolean prop proliferation
 
+### Hydration & i18n
+- Guard date/time rendering against server vs client mismatch
+- Use `Intl.DateTimeFormat` / `Intl.NumberFormat` — never hardcoded formats
+- `suppressHydrationWarning` only where truly needed
+
 ### Anti-patterns (flag immediately)
 ```
 transition: all                     → list properties explicitly
@@ -116,6 +121,8 @@ outline: none without focus-visible → breaks accessibility
 <div onClick>                       → use <button> or <a>
 .sort() on state                    → use .toSorted()
 barrel imports from large libs      → use direct imports
+"..." instead of "…"                → use proper ellipsis
+autoFocus on mobile                 → avoid (disrupts UX)
 ```
 
 ## Contributing

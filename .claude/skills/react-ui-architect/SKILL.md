@@ -135,6 +135,7 @@ xl:   25px  (1.563rem)
   --status-error: #dc2626;
   --status-success: #16a34a;
   --status-warning: #d97706;
+  --status-info: #2563eb;
 }
 ```
 
@@ -206,6 +207,11 @@ xl:   25px  (1.563rem)
 - Crossfade for content replacement within same container
 - Scroll-triggered reveals using IntersectionObserver
 
+**SVG Animations**:
+- Apply transforms to a `<g>` wrapper, not directly on SVG elements
+- Set `transform-box: fill-box; transform-origin: center` on the wrapper
+- Set correct `transform-origin` before animating rotation/scale
+
 **React Implementation**:
 - Use Motion library (framer-motion) when available
 - CSS-only for simple transitions
@@ -258,6 +264,8 @@ xl:   25px  (1.563rem)
 | `debounce-throttle` | High-frequency events: scroll, resize, input |
 | `skeleton-loading` | Skeleton screens for >300ms loads |
 | `content-jumping` | Reserve space for async content (CLS < 0.1) |
+| `content-visibility` | Use `content-visibility: auto` on off-screen sections for rendering perf |
+| `scroll-margin-top` | Add `scroll-margin-top` on anchor targets to offset fixed headers |
 
 ### 3.4 Forms & Feedback (MEDIUM)
 
@@ -277,6 +285,9 @@ xl:   25px  (1.563rem)
 | `min-input-height` | Mobile input height >= 44px |
 | `no-paste-block` | Never `onPaste` + `preventDefault` |
 | `form-autosave` | Long forms auto-save drafts |
+| `disabled-states` | Reduced opacity (0.4-0.5) + `cursor: not-allowed` + `aria-disabled` |
+| `error-recovery` | Error messages must state cause + how to fix (not just "Invalid input") |
+| `unsaved-warning` | Warn before navigation with unsaved changes (`beforeunload` or router guard) |
 
 ### 3.5 Navigation (HIGH)
 
@@ -289,6 +300,7 @@ xl:   25px  (1.563rem)
 | `bottom-nav-limit` | Max 5 items with labels + icons |
 | `nav-active-state` | Current location visually highlighted |
 | `modal-escape` | Clear close affordance on modals/sheets |
+| `modal-scroll-lock` | `overscroll-behavior: contain` on modals/drawers/sheets |
 | `adaptive-nav` | Large screens: sidebar; small: bottom/top nav |
 | `state-preservation` | Back navigation restores scroll, filters, input |
 
@@ -432,6 +444,20 @@ const onHover = () => import('./HeavyModal')
 - Preload modules on hover/focus before user actually clicks
 - Split code by route — don't load page B's dependencies on page A
 
+### 4.6 Hydration Safety
+
+- Inputs with `value` must have `onChange` (or use `defaultValue` for uncontrolled)
+- Date/time rendering: guard against server vs client mismatch
+- `suppressHydrationWarning` only on elements that truly differ (timestamps, random IDs)
+- Prefer uncontrolled inputs when possible; controlled inputs must be cheap per keystroke
+
+### 4.7 Internationalization
+
+- Dates/times: `Intl.DateTimeFormat` — never hardcoded formats like `MM/DD/YYYY`
+- Numbers/currency: `Intl.NumberFormat` — never manual formatting
+- Language detection: `Accept-Language` header or `navigator.languages`, not IP geolocation
+- Text containers must handle variable-length translations (avoid fixed widths for labels)
+
 ---
 
 ## Phase 5: Backgrounds & Visual Depth
@@ -449,14 +475,15 @@ Create atmosphere instead of flat solid colors:
 
 **Implementation**:
 ```css
-/* Grain overlay */
-.grain::after {
+/* Grain overlay — real noise SVG filter */
+.grain::before {
   content: '';
   position: fixed;
   inset: 0;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,...");
+  opacity: 0.04;
   pointer-events: none;
+  z-index: 9999;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
 }
 
 /* Gradient mesh */
@@ -485,13 +512,23 @@ Create atmosphere instead of flat solid colors:
 :root {
   color-scheme: light dark;
   --bg-primary: #fafaf9;
+  --bg-surface: #ffffff;
+  --border: #e7e5e4;
+  --text-secondary: #78716c;
   --text-primary: #1c1917;
+  --accent-primary: #0d9488;
+  --accent-hover: #0f766e;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg-primary: #1c1917;
+    --bg-primary: #0c0a09;
+    --bg-surface: #1c1917;
+    --border: #292524;
+    --text-secondary: #a8a29e;
     --text-primary: #fafaf9;
+    --accent-primary: #2dd4bf;  /* lighter/desaturated for dark bg */
+    --accent-hover: #5eead4;
   }
 }
 ```
@@ -561,6 +598,10 @@ Icon buttons without aria-label        → screen reader invisible
 Hardcoded date/number formats          → use Intl.*
 .sort() on state/props                 → use .toSorted()
 useEffect for data fetching            → use loader/server component
+barrel imports from large libs         → use direct file imports
+"..." instead of "…"                   → use proper ellipsis character
+straight quotes " instead of " "       → use curly quotes
+autoFocus on mobile                    → avoid (disrupts mobile UX)
 ```
 
 ### Accessibility-Specific Anti-Patterns (WCAG 2.1)
@@ -594,8 +635,11 @@ useEffect for data fetching            → use loader/server component
 | New page/component | Phase 1 (design thinking) -> Phase 2 (design system) -> Phase 4 (React patterns) |
 | Review existing UI | Phase 3 (UX rules) -> Phase 7 (checklist) -> Anti-pattern detection |
 | Fix visual issue | Phase 2 (relevant subsection) |
-| Improve performance | Phase 3.3 + Phase 4.2 |
+| Improve performance | Phase 3.3 + Phase 4.2 + Phase 4.5 (bundle) |
 | Add dark mode | Phase 6 |
 | Add animation | Phase 2.4 |
 | Component refactor | Phase 4.1 (architecture) |
-| Accessibility audit | Phase 3.1 + Phase 7 checklist |
+| Accessibility audit | Phase 3.1 + Phase 7 checklist + Anti-pattern WCAG section |
+| Data fetching issues | Phase 4.4 (waterfalls) |
+| Internationalization | Phase 4.7 |
+| SSR/hydration bugs | Phase 4.6 |
